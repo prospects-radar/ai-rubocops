@@ -59,12 +59,15 @@ module RuboCop
         # for files under app/ai/tools/mcp/system/, so a bare `Base` elsewhere is
         # still rejected.
         VALID_SYSTEM_TOOL_PARENTS = %w[Base System::Base Ai::Tools::Mcp::System::Base].freeze
+        # Account-admin tools inherit Admin::Base the same way, which fixes the
+        # account_admin role. Accepted only under app/ai/tools/mcp/admin/.
+        VALID_ADMIN_TOOL_PARENTS = %w[Base Admin::Base Ai::Tools::Mcp::Admin::Base].freeze
 
         def on_class(node)
           if mcp_service_file? && !base_file?
             check_inheritance(node, VALID_SERVICE_PARENTS, SERVICE_MSG, "Base")
           elsif mcp_tool_file? && !base_file?
-            valid = system_tool_file? ? VALID_TOOL_PARENTS + VALID_SYSTEM_TOOL_PARENTS : VALID_TOOL_PARENTS
+            valid = VALID_TOOL_PARENTS + intermediate_tool_parents
             check_inheritance(node, valid, TOOL_MSG, "Ai::Tools::Mcp::Base")
           end
         end
@@ -100,6 +103,17 @@ module RuboCop
 
         def system_tool_file?
           processed_source.path.to_s.include?("app/ai/tools/mcp/system/")
+        end
+
+        def admin_tool_file?
+          processed_source.path.to_s.include?("app/ai/tools/mcp/admin/")
+        end
+
+        def intermediate_tool_parents
+          return VALID_SYSTEM_TOOL_PARENTS if system_tool_file?
+          return VALID_ADMIN_TOOL_PARENTS if admin_tool_file?
+
+          []
         end
 
         def base_file?

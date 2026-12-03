@@ -121,6 +121,28 @@ RSpec.describe RuboCop::Cop::Mcp::AdapterBase, :config do
     end
   end
 
+  context "when in app/ai/tools/mcp/admin/" do
+    it "accepts the account-admin intermediate base" do
+      expect_no_offenses(<<~RUBY, "app/ai/tools/mcp/admin/list_account_team.rb")
+        class ListAccountTeam < Base
+        end
+      RUBY
+    end
+
+    it "still rejects that bare Base for a member tool" do
+      expect_offense(<<~RUBY, "app/ai/tools/mcp/member/get_company.rb")
+        class GetCompany < Base
+              ^^^^^^^^^^ Mcp/AdapterBase: MCP tool classes must inherit from `Ai::Tools::Mcp::Base`. Provides `authorize_scope!`, `with_tenant`, `success`, `not_found`, and other tool DSL helpers.
+        end
+      RUBY
+
+      expect_correction(<<~RUBY)
+        class GetCompany < Ai::Tools::Mcp::Base
+        end
+      RUBY
+    end
+  end
+
   # ── Non-MCP files ─────────────────────────────────────────────────────────
 
   context "when not in an MCP directory" do
